@@ -1,0 +1,52 @@
+sas_analysis_task:
+  description: >
+    If a SAS script is provided in {requirements}, analyze its logic. 
+    If no script is provided, ask for SAS script from user.
+    Document the input datasets, transformation steps, and output tables.
+    IMPORTANT: Output ONLY the raw Python code without any markdown formatting or backticks.
+  expected_output: >
+    A markdown document containing the source SAS code and a functional breakdown of its logic.
+  agent: sas_analyst
+  output_file: output/source_sas_analysis.md
+
+migration_design_task:
+  description: >
+    Using the SAS analysis from the previous task, design a databricks equivalent.
+    Map SAS DATA steps to Spark transformations, SAS macros to Python functions, and PROC SQL to Spark SQL or DataFrame API calls.
+    Include method signatures for data loading, transformation, and saving.
+    IMPORTANT: Output ONLY the raw Python code without any markdown formatting or backticks.
+  expected_output: >
+    A detailed technical design document in markdown format mapping SAS logic to databricks components.
+  agent: migration_architect
+  context:
+    - sas_analysis_task
+  output_file: output/{module_name}_design.md
+
+databricks_implementation_task:
+  description: >
+    Write the actual databricks code based on the migration design.
+    The code must be encapsulated in json type within a module named {module_name}.
+    Assum SparkSession is autobuild and code is optimized for distributed processing.
+    The output must be a ipnyb file ready for deployment.
+    Ensure to split the code chunks appropriately for notebook cells.
+    IMPORTANT: Output ONLY the raw Python code without any markdown formatting or backticks.
+  expected_output: >
+    A functional Python module ({module_name}) containing the databricks migration logic.
+  agent: databricks_engineer
+  context:
+    - migration_design_task
+  output_file: output/{module_name}
+
+validation_task:
+  description: >
+    Create unit tests using `pytest` or `unittest` for the {module_name} module.
+    Use small, hardcoded dictionaries to create Spark DataFrames for testing the logic without 
+    needing external data files.
+    The output must be a ipnyb file ready for deployment
+    IMPORTANT: Output ONLY the raw Python code without any markdown formatting or backticks.
+  expected_output: >
+    A test script named test_{module_name} that validates the databricks transformation logic.
+  agent: qa_validation_engineer
+  context:
+    - databricks_implementation_task
+  output_file: output/test_{module_name}
